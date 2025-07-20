@@ -2,6 +2,10 @@ import PropTypes from 'prop-types'
 import React from 'react'
 import _ from 'lodash'
 import CodeMirror from 'codemirror'
+import 'codemirror/addon/hint/show-hint';
+import 'codemirror/addon/hint/show-hint.css';
+import 'codemirror/addon/hint/anyword-hint'; // Optional basic hinting
+
 import hljs from 'highlight.js'
 import 'codemirror-mode-elixir'
 import attachmentManagement from 'browser/main/lib/dataApi/attachmentManagement'
@@ -31,6 +35,7 @@ import markdownlint from 'markdownlint'
 import Jsonlint from 'jsonlint-mod'
 import { DEFAULT_CONFIG } from '../main/lib/ConfigManager'
 import prettier from 'prettier'
+import { space } from 'prettier/parser-postcss';
 
 CodeMirror.modeURL = '../node_modules/codemirror/mode/%N/%N.js'
 
@@ -328,6 +333,7 @@ export default class CodeEditor extends React.Component {
       lineNumbers: this.props.displayLineNumbers,
       lineWrapping: this.props.lineWrapping,
       theme: this.props.theme,
+
       indentUnit: this.props.indentSize,
       tabSize: this.props.indentSize,
       indentWithTabs: this.props.indentType !== 'space',
@@ -359,7 +365,12 @@ export default class CodeEditor extends React.Component {
         }
       },
       extraKeys: this.defaultKeyMap,
-      prettierConfig: this.props.prettierConfig
+      'Ctrl-Space':'autocomplete',
+      prettierConfig: this.props.prettierConfig,
+      hintOptions: {
+        completeSingle:false
+      }
+
     })
 
     document.querySelector(
