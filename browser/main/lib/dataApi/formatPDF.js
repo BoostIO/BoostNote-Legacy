@@ -5,7 +5,7 @@ export default function formatPDF(props) {
   return function(note, targetPath, exportTasks) {
     const printout = new remote.BrowserWindow({
       show: false,
-      webPreferences: { webSecurity: false, javascript: false }
+      webPreferences: { webSecurity: false, javascript: true }
     })
 
     printout.loadURL(
