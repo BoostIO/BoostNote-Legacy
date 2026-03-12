@@ -8,7 +8,7 @@ There is an issue template for you to follow. Please provide as much information
 Thank you in advance for your help.
 
 ### When you open a pull request
-There is a pull request template for your to follow. Please fill in the template before submitting your code. Your pull request will be reviewed faster if we know exactly what it does.
+There is a pull request template for you to follow. Please fill in the template before submitting your code. Your pull request will be reviewed faster if we know exactly what it does.
 
 Make sure that you have:
 - Checked [`code_style.md`](docs/code_style.md) for information on code style
