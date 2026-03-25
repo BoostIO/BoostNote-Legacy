@@ -2,6 +2,9 @@ import PropTypes from 'prop-types'
 import React from 'react'
 import _ from 'lodash'
 import CodeMirror from 'codemirror'
+import 'codemirror/addon/hint/show-hint'
+import 'codemirror/addon/hint/show-hint.css'
+import 'codemirror/addon/hint/anyword-hint'
 import hljs from 'highlight.js'
 import 'codemirror-mode-elixir'
 import attachmentManagement from 'browser/main/lib/dataApi/attachmentManagement'
@@ -232,6 +235,17 @@ export default class CodeEditor extends React.Component {
       },
       'Cmd-T': function(cm) {
         // Do nothing
+      },
+      'Ctrl-Space': function(cm) {
+        const hints = self.getSnippetHints(cm)
+        if (hints) {
+          cm.showHint({
+            hint: function() {
+              return self.getSnippetHints(cm)
+            },
+            completeSingle: false
+          })
+        }
       },
       [translateHotkey(hotkey.insertDate)]: function(cm) {
         const dateNow = new Date()
@@ -566,6 +580,67 @@ export default class CodeEditor extends React.Component {
           ch: cursorPosition
         }
       }
+    }
+  }
+
+  getSnippetHints(cm) {
+    const cursor = cm.getCursor()
+    const line = cm.getLine(cursor.line)
+    const end = cursor.ch
+    let start = end
+
+    while (start > 0 && /\w/.test(line.charAt(start - 1))) {
+      start--
+    }
+
+    const currentWord = line.slice(start, end)
+    if (currentWord.length === 0) {
+      return null
+    }
+
+    const lowerWord = currentWord.toLowerCase()
+    const list = []
+    const seen = new Set()
+
+    const snippets = snippetManager.snippets || []
+    for (let i = 0; i < snippets.length; i++) {
+      const snippet = snippets[i]
+      const prefixes = snippet.prefix || []
+      for (let j = 0; j < prefixes.length; j++) {
+        const prefix = prefixes[j]
+        if (
+          prefix.toLowerCase().indexOf(lowerWord) === 0 &&
+          !seen.has(prefix)
+        ) {
+          seen.add(prefix)
+          list.push({
+            text: snippet.content.replace(/:\{\}/g, ''),
+            displayText: prefix + ' (snippet: ' + snippet.name + ')',
+            className: 'snippet-hint'
+          })
+        }
+      }
+    }
+
+    const anywordResult = CodeMirror.hint.anyword(cm)
+    if (anywordResult && anywordResult.list) {
+      for (let i = 0; i < anywordResult.list.length; i++) {
+        const word = anywordResult.list[i]
+        if (!seen.has(word)) {
+          seen.add(word)
+          list.push(word)
+        }
+      }
+    }
+
+    if (list.length === 0) {
+      return null
+    }
+
+    return {
+      list: list,
+      from: CodeMirror.Pos(cursor.line, start),
+      to: CodeMirror.Pos(cursor.line, end)
     }
   }
 
