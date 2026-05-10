@@ -14,6 +14,7 @@ import NoteItemSimple from 'browser/components/NoteItemSimple'
 import searchFromNotes from 'browser/lib/search'
 import fs from 'fs'
 import path from 'path'
+import iconv from 'iconv-lite'
 import { push, replace } from 'connected-react-router'
 import copy from 'copy-to-clipboard'
 import AwsMobileAnalyticsConfig from 'browser/main/lib/AwsMobileAnalyticsConfig'
@@ -68,6 +69,31 @@ function findNotesByKeys(notes, noteKeys) {
 
 function getNoteKey(note) {
   return note.key
+}
+
+function countReplacementCharacters(content) {
+  const matches = content.match(/\uFFFD/g)
+  return matches === null ? 0 : matches.length
+}
+
+function hasCjkCharacters(content) {
+  return /[\u3400-\u9FFF]/.test(content)
+}
+
+function decodeImportedFileContent(data) {
+  const utf8Content = data.toString('utf8')
+
+  if (countReplacementCharacters(utf8Content) === 0) {
+    return utf8Content
+  }
+
+  const gb18030Content = iconv.decode(data, 'gb18030')
+
+  if (hasCjkCharacters(gb18030Content)) {
+    return gb18030Content
+  }
+
+  return utf8Content
 }
 
 class NoteList extends React.Component {
@@ -1092,7 +1118,7 @@ class NoteList extends React.Component {
         fs.stat(filepath, (err, { mtime, birthtime }) => {
           if (err) throw Error('File stat reading error: ', err)
 
-          const content = data.toString()
+          const content = decodeImportedFileContent(data)
           const newNote = {
             content: content,
             folder: folder.key,
