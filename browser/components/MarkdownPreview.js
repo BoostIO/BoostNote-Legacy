@@ -106,6 +106,7 @@ class MarkdownPreview extends React.Component {
     this.resizeHandler = _.throttle(this.handleResize.bind(this), 100)
 
     this.linkClickHandler = this.handleLinkClick.bind(this)
+    this.galleryClickHandler = this.handleGalleryClick.bind(this)
     this.initMarkdown = this.initMarkdown.bind(this)
     this.initMarkdown()
   }
@@ -126,6 +127,24 @@ class MarkdownPreview extends React.Component {
   handleScroll(e) {
     if (this.props.onScroll) {
       this.props.onScroll(e)
+    }
+  }
+
+  handleGalleryClick(event) {
+    if (typeof event.target.closest !== 'function') {
+      return
+    }
+
+    const link = event.target.closest('a')
+
+    if (link === null || !event.currentTarget.contains(link)) {
+      return
+    }
+
+    const href = link.getAttribute('href')
+
+    if (href !== null && href.charAt(0) === '#') {
+      event.preventDefault()
     }
   }
 
@@ -624,6 +643,8 @@ class MarkdownPreview extends React.Component {
         }
 
         render(<Carousel images={images} autoplay={autoplay} />, el)
+        el.removeEventListener('click', this.galleryClickHandler)
+        el.addEventListener('click', this.galleryClickHandler)
       }
     )
 
