@@ -36,6 +36,81 @@ const electron = require('electron')
 const { remote } = electron
 const { dialog } = remote
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function buildPrintableSnippetNoteHtml(note) {
+  const snippets = note.snippets
+    .map((snippet, index) => {
+      const snippetName =
+        snippet.name || `${i18n.__('Snippet')} ${index + 1}`
+      const mode = snippet.mode ? `<p>Mode: ${escapeHtml(snippet.mode)}</p>` : ''
+
+      return `
+        <section class="snippet">
+          <h2>${escapeHtml(snippetName)}</h2>
+          ${mode}
+          <pre><code>${escapeHtml(snippet.content)}</code></pre>
+        </section>
+      `
+    })
+    .join('')
+
+  return `
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <title>${escapeHtml(note.title || 'Untitled')}</title>
+        <style>
+          body {
+            color: #222;
+            font-family: sans-serif;
+            margin: 24px;
+          }
+
+          h1 {
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 12px;
+          }
+
+          .snippet {
+            page-break-after: always;
+          }
+
+          .snippet:last-child {
+            page-break-after: auto;
+          }
+
+          pre {
+            background: #f7f7f7;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 12px;
+            white-space: pre-wrap;
+            word-break: break-word;
+          }
+
+          code {
+            font-family: monospace;
+          }
+        </style>
+      </head>
+      <body>
+        <h1>${escapeHtml(note.title || 'Untitled')}</h1>
+        ${note.description ? `<p>${escapeHtml(note.description)}</p>` : ''}
+        ${snippets}
+      </body>
+    </html>
+  `
+}
+
 class SnippetNoteDetail extends React.Component {
   constructor(props) {
     super(props)
@@ -789,6 +864,38 @@ class SnippetNoteDetail extends React.Component {
     })
   }
 
+  print() {
+    const printFrame = document.createElement('iframe')
+    printFrame.style.position = 'fixed'
+    printFrame.style.right = '0'
+    printFrame.style.bottom = '0'
+    printFrame.style.width = '0'
+    printFrame.style.height = '0'
+    printFrame.style.border = '0'
+
+    document.body.appendChild(printFrame)
+
+    const printWindow = printFrame.contentWindow
+    const printDocument = printWindow.document
+
+    const removePrintFrame = () => {
+      if (printFrame.parentNode) {
+        printFrame.parentNode.removeChild(printFrame)
+      }
+    }
+
+    printWindow.onafterprint = removePrintFrame
+    printDocument.open()
+    printDocument.write(buildPrintableSnippetNoteHtml(this.state.note))
+    printDocument.close()
+
+    setTimeout(() => {
+      printWindow.focus()
+      printWindow.print()
+      setTimeout(removePrintFrame, 1000)
+    }, 0)
+  }
+
   render() {
     const { data, dispatch, config, location } = this.props
     const { note } = this.state
@@ -979,7 +1086,7 @@ class SnippetNoteDetail extends React.Component {
             exportAsHtml={this.showWarning}
             exportAsPdf={this.showWarning}
             type={note.type}
-            print={this.showWarning}
+            print={() => this.print()}
           />
         </div>
       </div>
