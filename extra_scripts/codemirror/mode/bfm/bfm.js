@@ -19,6 +19,8 @@
   'use strict'
 
   const fencedCodeRE = /^(~~~+|```+)[ \t]*([\w+#-]+)?(?:\(((?:\s*\w[-\w]*(?:=(?:'(?:.*?[^\\])?'|"(?:.*?[^\\])?"|(?:[^'"][^\s]*)))?)*)\))?(?::([^:]*)(?::(\d+))?)?\s*$/
+  const definitionListBulletRE = /^[ \t]{0,3}[:~][ \t]+(?=(?:[-*+]|\d+[.)])[ \t]+)/
+  const listBulletRE = /^(?:[-*+]|\d+[.)])[ \t]+/
 
   function getMode(name, params, config, cm) {
     if (!name) {
@@ -73,7 +75,8 @@
           fencedEndRE: null,
 
           inTable: false,
-          rowIndex: 0
+          rowIndex: 0,
+          definitionListBullet: false
         }
       },
       copyState: function(s) {
@@ -91,7 +94,8 @@
           fencedEndRE: s.fencedEndRE,
 
           inTable: s.inTable,
-          rowIndex: s.rowIndex
+          rowIndex: s.rowIndex,
+          definitionListBullet: s.definitionListBullet
         }
       },
       token: function(stream, state) {
@@ -156,11 +160,28 @@
       overlayToken: function(stream, state) {
         state.combineTokens = false
 
+        if (stream.sol()) {
+          state.definitionListBullet = false
+        }
+
         if (state.localMode) {
           return state.localMode.token(stream, state.localState) || ''
         }
 
         state.combineTokens = true
+
+        if (stream.sol() && stream.match(definitionListBulletRE)) {
+          state.definitionListBullet = true
+          return null
+        }
+
+        if (state.definitionListBullet) {
+          state.definitionListBullet = false
+          if (stream.match(listBulletRE)) {
+            stream.skipToEnd()
+            return 'variable-2'
+          }
+        }
 
         if (state.inTable) {
           if (stream.match(/^\|/)) {
