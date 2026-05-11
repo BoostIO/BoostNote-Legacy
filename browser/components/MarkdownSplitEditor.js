@@ -21,6 +21,10 @@ class MarkdownSplitEditor extends React.Component {
     }
   }
 
+  componentDidMount() {
+    this.restoreViewState(this.props.viewState)
+  }
+
   componentDidUpdate(prevProps) {
     if (
       this.props.config.preview.scrollSync !==
@@ -28,6 +32,57 @@ class MarkdownSplitEditor extends React.Component {
     ) {
       this.userScroll = this.props.config.preview.scrollSync
     }
+
+    if (prevProps.viewState !== this.props.viewState) {
+      this.restoreViewState(this.props.viewState)
+    }
+  }
+
+  getViewState() {
+    const code = this.refs.code
+    const editor = code && code.editor
+    const preview = this.refs.preview
+
+    return {
+      noteKey: this.props.noteKey,
+      codeCursor: editor && editor.getCursor(),
+      codeScroll: editor && editor.getScrollInfo(),
+      previewScrollTop: preview && preview.getWindow().document.body.scrollTop
+    }
+  }
+
+  restoreViewState(viewState) {
+    if (viewState == null || viewState.noteKey !== this.props.noteKey) {
+      return
+    }
+
+    const shouldRestoreUserScroll = this.userScroll
+    this.userScroll = false
+
+    setTimeout(() => {
+      const code = this.refs.code
+      const editor = code && code.editor
+
+      if (editor != null) {
+        editor.refresh()
+
+        if (viewState.codeCursor != null) {
+          editor.setCursor(viewState.codeCursor)
+        }
+
+        if (viewState.codeScroll != null) {
+          editor.scrollTo(viewState.codeScroll.left, viewState.codeScroll.top)
+        }
+      }
+
+      if (this.refs.preview != null && viewState.previewScrollTop != null) {
+        this.refs.preview.scrollTo(0, viewState.previewScrollTop)
+      }
+
+      setTimeout(() => {
+        this.userScroll = shouldRestoreUserScroll
+      }, 0)
+    }, 0)
   }
 
   handleCursorActivity(editor) {

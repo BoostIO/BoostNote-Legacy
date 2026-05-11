@@ -40,10 +40,19 @@ class MarkdownEditor extends React.Component {
     this.value = this.refs.code.value
     eventEmitter.on('editor:lock', this.lockEditorCode)
     eventEmitter.on('editor:focus', this.focusEditor)
+    this.restoreViewState(this.props.viewState)
   }
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps, prevState) {
     this.value = this.refs.code.value
+    if (prevProps.viewState !== this.props.viewState) {
+      this.restoreViewState(this.props.viewState)
+    } else if (
+      prevState.status !== this.state.status &&
+      this.state.status === 'PREVIEW'
+    ) {
+      this.restoreViewState(this.lastViewState)
+    }
   }
 
   UNSAFE_componentWillReceiveProps(props) {
@@ -89,6 +98,63 @@ class MarkdownEditor extends React.Component {
     })
   }
 
+  getPreviewScrollTop() {
+    if (this.previewRef.current == null) {
+      return 0
+    }
+    return this.previewRef.current.getWindow().document.body.scrollTop
+  }
+
+  setPreviewScrollTop(y) {
+    if (this.previewRef.current != null) {
+      this.previewRef.current.scrollTo(0, y)
+    }
+  }
+
+  getViewState() {
+    const code = this.refs.code
+    const editor = code && code.editor
+
+    this.lastViewState = {
+      noteKey: this.props.noteKey,
+      status: this.state.status,
+      codeCursor: editor && editor.getCursor(),
+      codeScroll: editor && editor.getScrollInfo(),
+      previewScrollTop: this.getPreviewScrollTop()
+    }
+
+    return this.lastViewState
+  }
+
+  restoreViewState(viewState) {
+    if (viewState == null || viewState.noteKey !== this.props.noteKey) {
+      return
+    }
+
+    this.lastViewState = viewState
+
+    setTimeout(() => {
+      const code = this.refs.code
+      const editor = code && code.editor
+
+      if (editor != null) {
+        editor.refresh()
+
+        if (viewState.codeCursor != null) {
+          editor.setCursor(viewState.codeCursor)
+        }
+
+        if (viewState.codeScroll != null) {
+          editor.scrollTo(viewState.codeScroll.left, viewState.codeScroll.top)
+        }
+      }
+
+      if (viewState.previewScrollTop != null) {
+        this.setPreviewScrollTop(viewState.previewScrollTop)
+      }
+    }, 0)
+  }
+
   setValue(value) {
     this.refs.code.setValue(value)
   }
@@ -102,6 +168,7 @@ class MarkdownEditor extends React.Component {
     if (this.state.isLocked) return
     const { config } = this.props
     if (config.editor.switchPreview === 'RIGHTCLICK') {
+      this.getViewState()
       const newStatus = this.state.status === 'PREVIEW' ? 'CODE' : 'PREVIEW'
       this.setState(
         {
