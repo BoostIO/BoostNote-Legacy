@@ -19,6 +19,27 @@
   'use strict'
 
   const fencedCodeRE = /^(~~~+|```+)[ \t]*([\w+#-]+)?(?:\(((?:\s*\w[-\w]*(?:=(?:'(?:.*?[^\\])?'|"(?:.*?[^\\])?"|(?:[^'"][^\s]*)))?)*)\))?(?::([^:]*)(?::(\d+))?)?\s*$/
+  const inlineFormattingTokens = {
+    em: true,
+    strong: true,
+    strikethrough: true,
+    link: true,
+    image: true,
+    'image-alt-text': true,
+    'image-marker': true,
+    builtin: true
+  }
+
+  function cleanCodeToken(token) {
+    if (token == null || token.indexOf('comment') === -1) {
+      return token
+    }
+
+    return token
+      .split(' ')
+      .filter(style => !inlineFormattingTokens[style])
+      .join(' ')
+  }
 
   function getMode(name, params, config, cm) {
     if (!name) {
@@ -144,13 +165,13 @@
         stream.pos = Math.min(state.basePos, state.overlayPos)
 
         if (state.overlayCur == null) {
-          return state.baseCur
+          return cleanCodeToken(state.baseCur)
         }
         else if (state.baseCur != null && state.combineTokens) {
-          return state.baseCur + ' ' + state.overlayCur
+          return cleanCodeToken(state.baseCur + ' ' + state.overlayCur)
         }
         else {
-          return state.overlayCur
+          return cleanCodeToken(state.overlayCur)
         }
       },
       overlayToken: function(stream, state) {
