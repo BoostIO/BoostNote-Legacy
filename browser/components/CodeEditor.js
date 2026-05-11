@@ -27,6 +27,7 @@ import {
   generateInEditor,
   tocExistsInEditor
 } from 'browser/lib/markdown-toc-generator'
+import { getWheelScrollTop } from 'browser/lib/wheelScroll'
 import markdownlint from 'markdownlint'
 import Jsonlint from 'jsonlint-mod'
 import { DEFAULT_CONFIG } from '../main/lib/ConfigManager'
@@ -100,6 +101,7 @@ export default class CodeEditor extends React.Component {
     this.scrollToLineHandeler = this.scrollToLine.bind(this)
     this.getCodeEditorLintConfig = this.getCodeEditorLintConfig.bind(this)
     this.validatorOfMarkdown = this.validatorOfMarkdown.bind(this)
+    this.wheelScrollHandler = event => this.handleWheelScroll(event)
 
     this.formatTable = () => this.handleFormatTable()
 
@@ -400,6 +402,7 @@ export default class CodeEditor extends React.Component {
     if (this.props.spellCheck) {
       this.editor.addPanel(this.createSpellCheckPanel(), { position: 'bottom' })
     }
+    this.addWheelScrollFallback()
 
     eventEmitter.on('code:format-table', this.formatTable)
 
@@ -532,6 +535,34 @@ export default class CodeEditor extends React.Component {
     this.initialHighlighting()
   }
 
+  addWheelScrollFallback() {
+    const scroller = this.editor.getScrollerElement()
+    scroller.addEventListener('wheel', this.wheelScrollHandler)
+    scroller.addEventListener('mousewheel', this.wheelScrollHandler)
+    scroller.addEventListener('DOMMouseScroll', this.wheelScrollHandler)
+  }
+
+  removeWheelScrollFallback() {
+    const scroller = this.editor.getScrollerElement()
+    scroller.removeEventListener('wheel', this.wheelScrollHandler)
+    scroller.removeEventListener('mousewheel', this.wheelScrollHandler)
+    scroller.removeEventListener('DOMMouseScroll', this.wheelScrollHandler)
+  }
+
+  handleWheelScroll(event) {
+    const scroller = this.editor.getScrollerElement()
+    const startScrollTop = scroller.scrollTop
+    const nextScrollTop = getWheelScrollTop(event, scroller)
+    if (nextScrollTop == null) return
+
+    window.requestAnimationFrame(() => {
+      if (this.editor == null || scroller.scrollTop !== startScrollTop) return
+
+      // Chromium/Electron can drop native wheel scrolling over wrapped long lines.
+      this.editor.scrollTo(null, nextScrollTop)
+    })
+  }
+
   getWordBeforeCursor(line, lineNumber, cursorPosition) {
     let wordBeforeCursor = ''
     const originCursorPosition = cursorPosition
@@ -582,6 +613,7 @@ export default class CodeEditor extends React.Component {
     this.editor.off('scroll', this.scrollHandler)
     this.editor.off('cursorActivity', this.editorActivityHandler)
     this.editor.off('contextmenu', this.contextMenuHandler)
+    this.removeWheelScrollFallback()
 
     const editorTheme = document.getElementById('editorTheme')
     editorTheme.removeEventListener('load', this.loadStyleHandler)
