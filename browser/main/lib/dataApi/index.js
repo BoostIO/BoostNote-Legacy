@@ -9,6 +9,7 @@ const dataApi = {
   deleteFolder: require('./deleteFolder'),
   reorderFolder: require('./reorderFolder'),
   exportFolder: require('./exportFolder'),
+  printFolder: require('./printFolder'),
   exportStorage: require('./exportStorage'),
   createNote: require('./createNote'),
   createNoteFromUrl: require('./createNoteFromUrl'),
