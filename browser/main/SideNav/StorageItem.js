@@ -206,6 +206,10 @@ class StorageItem extends React.Component {
         ]
       },
       {
+        label: i18n.__('Print Folder'),
+        click: e => this.handlePrintFolderClick(e, folder)
+      },
+      {
         type: 'separator'
       },
       {
@@ -256,6 +260,18 @@ class StorageItem extends React.Component {
             throw error
           })
       }
+    })
+  }
+
+  handlePrintFolderClick(e, folder) {
+    const { storage, config } = this.props
+
+    dataApi.printFolder(storage.key, folder.key, config).catch(error => {
+      dialog.showErrorBox(
+        'Print error',
+        error ? error.message || error : 'Unexpected error during print'
+      )
+      throw error
     })
   }
 
