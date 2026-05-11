@@ -29,6 +29,28 @@ test('Markdown.render() should renders codeblock correctly', () => {
   expect(rendered).toMatchSnapshot()
 })
 
+test('Markdown.render() should escape fenced html when sanitization is disabled', () => {
+  const markdown = [
+    '<section data-raw="true">raw html</section>',
+    '',
+    '```html',
+    '<div',
+    '  class="button"',
+    '  data-action="save">',
+    '  keep me',
+    '</div>',
+    '```'
+  ].join('\n')
+  const rendered = new Markdown({ sanitize: 'NONE' }).render(markdown)
+
+  expect(rendered).toContain('<section data-raw="true">raw html</section>')
+  expect(rendered).toContain('&lt;div')
+  expect(rendered).toContain('class=&quot;button&quot;')
+  expect(rendered).toContain('data-action=&quot;save&quot;&gt;')
+  expect(rendered).toContain('&lt;/div&gt;')
+  expect(rendered).not.toContain('<div\n  class')
+})
+
 test('Markdown.render() should renders KaTeX correctly', () => {
   const rendered = md.render(markdownFixtures.katex)
   expect(rendered).toMatchSnapshot()

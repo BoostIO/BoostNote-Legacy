@@ -22,6 +22,19 @@ function createGutter(str, firstLineNumber) {
   )
 }
 
+function escapeFenceContent(md) {
+  md.core.ruler.after('linkify', 'escape_fence_content', state => {
+    for (let tokenIdx = 0; tokenIdx < state.tokens.length; tokenIdx++) {
+      if (state.tokens[tokenIdx].type === '_fence') {
+        state.tokens[tokenIdx].content = escapeHtmlCharacters(
+          state.tokens[tokenIdx].content,
+          { skipSingleQuote: true }
+        )
+      }
+    }
+  })
+}
+
 class Markdown {
   constructor(options = {}) {
     const config = ConfigManager.get()
@@ -191,6 +204,8 @@ class Markdown {
         allowedSchemesAppliedToAttributes: ['href', 'src', 'cite'],
         allowProtocolRelative: true
       })
+    } else {
+      this.md.use(escapeFenceContent)
     }
 
     this.md.use(emoji, {
@@ -283,9 +298,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
             <span class="filename">${token.fileName}</span>
-            <div class="flowchart" data-height="${token.parameters.height}">${
-            token.content
-          }</div>
+            <div class="flowchart" data-height="${token.parameters.height}">${token.content}</div>
           </pre>`
         },
         gallery: token => {
@@ -304,9 +317,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
               <span class="filename">${token.fileName}</span>
-              <div class="gallery" data-autoplay="${
-                token.parameters.autoplay
-              }" data-height="${token.parameters.height}">${content}</div>
+              <div class="gallery" data-autoplay="${token.parameters.autoplay}" data-height="${token.parameters.height}">${content}</div>
             </pre>`
         },
         mermaid: token => {
@@ -314,9 +325,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
             <span class="filename">${token.fileName}</span>
-            <div class="mermaid" data-height="${token.parameters.height}">${
-            token.content
-          }</div>
+            <div class="mermaid" data-height="${token.parameters.height}">${token.content}</div>
           </pre>`
         },
         sequence: token => {
@@ -324,9 +333,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
             <span class="filename">${token.fileName}</span>
-            <div class="sequence" data-height="${token.parameters.height}">${
-            token.content
-          }</div>
+            <div class="sequence" data-height="${token.parameters.height}">${token.content}</div>
           </pre>`
         }
       },
