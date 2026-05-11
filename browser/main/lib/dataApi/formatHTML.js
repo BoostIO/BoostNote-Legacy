@@ -760,6 +760,14 @@ body p {
     color: #000;
     background-color: #fff;
   }
+  pre.code,
+  pre.code code,
+  pre.fence,
+  pre.fence code {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
   .clipboardButton {
     display: none
   }
