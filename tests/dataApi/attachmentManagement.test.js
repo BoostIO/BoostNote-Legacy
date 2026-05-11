@@ -516,6 +516,49 @@ it('should test that generateAttachmentMarkdown works correct both with previews
   expect(actual).toEqual(expected)
 })
 
+it('should preserve dropped image files and insert portable storage references', function() {
+  const storageKey = 'storageKey'
+  const noteKey = 'noteKey'
+  const dummyStorage = { path: 'dummyStoragePath' }
+  const dummyReadStream = {
+    pipe: jest.fn(),
+    on: jest.fn((event, callback) => {
+      callback()
+    })
+  }
+  const codeEditor = {
+    insertAttachmentMd: jest.fn()
+  }
+  const dropEvent = {
+    dataTransfer: {
+      files: [
+        { path: '/tmp/Google_2015_logo.svg', type: '' },
+        { path: '/tmp/screenshot.png', type: 'image/png' }
+      ]
+    }
+  }
+
+  fs.existsSync = jest.fn(() => true)
+  fs.createReadStream = jest.fn(() => dummyReadStream)
+  fs.createWriteStream = jest.fn()
+  findStorage.findStorage = jest.fn(() => dummyStorage)
+  uniqueSlug.mockReturnValueOnce('svg-file')
+  uniqueSlug.mockReturnValueOnce('png-file')
+
+  return systemUnderTest
+    .handleAttachmentDrop(codeEditor, storageKey, noteKey, dropEvent)
+    .then(() => {
+      expect(fs.createReadStream).toHaveBeenCalledWith(
+        '/tmp/Google_2015_logo.svg'
+      )
+      expect(fs.createReadStream).toHaveBeenCalledWith('/tmp/screenshot.png')
+      expect(codeEditor.insertAttachmentMd).toHaveBeenCalledWith(
+        '![Google_2015_logo.svg](:storage/noteKey/svg-file.svg)\n' +
+          '![screenshot.png](:storage/noteKey/png-file.png)'
+      )
+    })
+})
+
 it('should test that migrateAttachments work when they have different path separators', function() {
   sander.existsSync = jest.fn(() => true)
   const dummyStoragePath = 'dummyStoragePath'
