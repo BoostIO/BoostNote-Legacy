@@ -14,6 +14,17 @@ const STORAGE_FOLDER_PLACEHOLDER = ':storage'
 const DESTINATION_FOLDER = 'attachments'
 const PATH_SEPARATORS =
   escapeStringRegexp(path.posix.sep) + escapeStringRegexp(path.win32.sep)
+const IMAGE_EXTENSIONS = [
+  '.apng',
+  '.bmp',
+  '.gif',
+  '.jpeg',
+  '.jpg',
+  '.png',
+  '.svg',
+  '.webp'
+]
+const JPEG_EXTENSIONS = ['.jpeg', '.jpg']
 /**
  * @description
  * Create a Image element to get the real size of image.
@@ -330,6 +341,24 @@ function generateAttachmentMarkdown(fileName, path, showPreview) {
   return `${showPreview ? '!' : ''}[${fileName}](${path})`
 }
 
+function generateStorageReferencePath(noteKey, fileName) {
+  return path.posix.join(STORAGE_FOLDER_PLACEHOLDER, noteKey, fileName)
+}
+
+function isImageFile(filePath, fileType) {
+  return (
+    fileType.startsWith('image') ||
+    IMAGE_EXTENSIONS.includes(path.extname(filePath).toLowerCase())
+  )
+}
+
+function shouldCheckOrientation(filePath, fileType) {
+  return (
+    fileType === 'image/jpeg' ||
+    JPEG_EXTENSIONS.includes(path.extname(filePath).toLowerCase())
+  )
+}
+
 /**
  * @description Handles the drop-event of a file. Includes the necessary markdown code and copies the file to the corresponding storage folder.
  * The method calls {CodeEditor#insertAttachmentMd()} to include the generated markdown at the needed place!
@@ -344,9 +373,9 @@ function handleAttachmentDrop(codeEditor, storageKey, noteKey, dropEvent) {
     promise = Promise.all(
       Array.from(dropEvent.dataTransfer.files).map(file => {
         const filePath = file.path
-        const fileType = file.type // EX) 'image/gif' or 'text/html'
-        if (fileType.startsWith('image')) {
-          if (fileType === 'image/gif' || fileType === 'image/svg+xml') {
+        const fileType = file.type || '' // EX) 'image/gif' or 'text/html'
+        if (isImageFile(filePath, fileType)) {
+          if (!shouldCheckOrientation(filePath, fileType)) {
             return copyAttachment(filePath, storageKey, noteKey).then(
               fileName => ({
                 fileName,
@@ -357,7 +386,7 @@ function handleAttachmentDrop(codeEditor, storageKey, noteKey, dropEvent) {
           } else {
             return getOrientation(file)
               .then(orientation => {
-                if (orientation === -1) {
+                if (orientation <= 1) {
                   // The image rotation is correct and does not need adjustment
                   return copyAttachment(filePath, storageKey, noteKey)
                 } else {
@@ -434,13 +463,13 @@ function handleAttachmentDrop(codeEditor, storageKey, noteKey, dropEvent) {
     ])
   }
 
-  promise.then(files => {
+  return promise.then(files => {
     const attachments = files
       .filter(file => !!file)
       .map(file =>
         generateAttachmentMarkdown(
           file.title,
-          path.join(STORAGE_FOLDER_PLACEHOLDER, noteKey, file.fileName),
+          generateStorageReferencePath(noteKey, file.fileName),
           file.isImage
         )
       )
@@ -495,11 +524,7 @@ function handlePasteImageEvent(
     base64data += base64data.replace('+', ' ')
     const binaryData = new Buffer(base64data, 'base64').toString('binary')
     fs.writeFileSync(imagePath, binaryData, 'binary')
-    const imageReferencePath = path.join(
-      STORAGE_FOLDER_PLACEHOLDER,
-      noteKey,
-      imageName
-    )
+    const imageReferencePath = generateStorageReferencePath(noteKey, imageName)
     const imageMd = generateAttachmentMarkdown(
       imageName,
       imageReferencePath,
@@ -547,11 +572,7 @@ function handlePasteNativeImage(codeEditor, storageKey, noteKey, image) {
   const binaryData = image.toPNG()
   fs.writeFileSync(imagePath, binaryData, 'binary')
 
-  const imageReferencePath = path.join(
-    STORAGE_FOLDER_PLACEHOLDER,
-    noteKey,
-    imageName
-  )
+  const imageReferencePath = generateStorageReferencePath(noteKey, imageName)
   const imageMd = generateAttachmentMarkdown(
     imageName,
     imageReferencePath,
