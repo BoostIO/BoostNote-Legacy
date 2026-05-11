@@ -29,6 +29,33 @@ test('Markdown.render() should renders codeblock correctly', () => {
   expect(rendered).toMatchSnapshot()
 })
 
+test('Markdown.render() should render html tables with blank lines', () => {
+  const rendered = md.render(
+    [
+      '<table>',
+      '  <thead>',
+      '    <tr>',
+      '      <th>Header 1</th>',
+      '    </tr>',
+      '  </thead>',
+      '',
+      '  <tbody>',
+      '    <tr>',
+      '      <td>Field 1</td>',
+      '    </tr>',
+      '  </tbody>',
+      '</table>'
+    ].join('\n')
+  )
+
+  expect(rendered).toContain('<table>')
+  expect(rendered).toContain('<thead>')
+  expect(rendered).toContain('<tbody>')
+  expect(rendered).toContain('<td>Field 1</td>')
+  expect(rendered).not.toContain('<p><tbody>')
+  expect(rendered).not.toContain('&lt;tbody')
+})
+
 test('Markdown.render() should renders KaTeX correctly', () => {
   const rendered = md.render(markdownFixtures.katex)
   expect(rendered).toMatchSnapshot()
