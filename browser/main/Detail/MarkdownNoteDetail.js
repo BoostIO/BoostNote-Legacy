@@ -56,6 +56,7 @@ class MarkdownNoteDetail extends React.Component {
     }
 
     this.dispatchTimer = null
+    this.editorViewState = null
 
     this.generateToc = this.handleGenerateToc.bind(this)
     this.toggleLockButton = this.handleToggleLockButton.bind(this)
@@ -92,6 +93,7 @@ class MarkdownNoteDetail extends React.Component {
           note: Object.assign({ linesHighlighted: [] }, nextProps.note)
         },
         () => {
+          this.editorViewState = null
           this.refs.content.reload()
           if (this.refs.tags) this.refs.tags.reset()
         }
@@ -368,6 +370,15 @@ class MarkdownNoteDetail extends React.Component {
     markdownToc.generateInEditor(editor)
   }
 
+  captureEditorViewState() {
+    if (
+      this.refs.content != null &&
+      typeof this.refs.content.getViewState === 'function'
+    ) {
+      this.editorViewState = this.refs.content.getViewState()
+    }
+  }
+
   handleFocus(e) {
     this.focus()
   }
@@ -385,6 +396,7 @@ class MarkdownNoteDetail extends React.Component {
 
   handleSwitchMode(type) {
     // If in split mode, hide the lock button
+    this.captureEditorViewState()
     this.setState(
       { editorType: type, isLockButtonShown: type !== 'SPLIT' },
       () => {
@@ -397,6 +409,7 @@ class MarkdownNoteDetail extends React.Component {
   }
 
   handleSwitchStackDirection() {
+    this.captureEditorViewState()
     this.setState(
       prevState => ({ isStacking: !prevState.isStacking }),
       () => {
@@ -464,6 +477,7 @@ class MarkdownNoteDetail extends React.Component {
           ignorePreviewPointerEvents={ignorePreviewPointerEvents}
           getNote={this.getNote}
           RTL={config.editor.rtlEnabled && this.state.RTL}
+          viewState={this.editorViewState}
         />
       )
     } else {
@@ -480,6 +494,7 @@ class MarkdownNoteDetail extends React.Component {
           ignorePreviewPointerEvents={ignorePreviewPointerEvents}
           getNote={this.getNote}
           RTL={config.editor.rtlEnabled && this.state.RTL}
+          viewState={this.editorViewState}
         />
       )
     }
