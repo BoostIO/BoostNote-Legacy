@@ -171,6 +171,17 @@ div[id^="firstRow"]
   &:disabled
     background-color $ui-input--disabled-backgroundColor
 
+.group-section-control-textarea
+  width 400px
+  height 90px
+  font-size $tab--button-font-size
+  border solid 1px $border-color
+  border-radius 2px
+  padding 5px
+  outline none
+  resize vertical
+  font-family monospace
+
 .group-checkBoxSection
   margin-bottom 15px
   display flex
@@ -284,7 +295,7 @@ body[data-theme="dark"]
   .group-hint
     colorDarkControl()
   .group-section-control
-    select, .group-section-control-input
+    select, .group-section-control-input, .group-section-control-textarea
       colorDarkControl()
   .rs-label
     color $ui-dark-text-color
@@ -317,7 +328,7 @@ apply-theme(theme)
     .group-hint
       colorThemedControl(theme)
     .group-section-control
-      select, .group-section-control-input
+      select, .group-section-control-input, .group-section-control-textarea
         colorThemedControl(theme)
     .rs-label
       color get-theme-var(theme, 'text-color')

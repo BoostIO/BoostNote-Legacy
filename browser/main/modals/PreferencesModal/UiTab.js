@@ -152,6 +152,7 @@ class UiTab extends React.Component {
         latexInlineClose: this.refs.previewLatexInlineClose.value,
         latexBlockOpen: this.refs.previewLatexBlockOpen.value,
         latexBlockClose: this.refs.previewLatexBlockClose.value,
+        latexMacros: this.refs.previewLatexMacros.value,
         plantUMLServerAddress: this.refs.previewPlantUMLServerAddress.value,
         scrollPastEnd: this.refs.previewScrollPastEnd.checked,
         scrollSync: this.refs.previewScrollSync.checked,
@@ -1280,6 +1281,21 @@ class UiTab extends React.Component {
                 value={config.preview.latexBlockClose}
                 onChange={e => this.handleUIChange(e)}
                 type='text'
+              />
+            </div>
+          </div>
+          <div styleName='group-section'>
+            <div styleName='group-section-label'>{i18n.__('LaTeX Macros')}</div>
+            <div styleName='group-section-control'>
+              <textarea
+                styleName='group-section-control-textarea'
+                ref='previewLatexMacros'
+                value={config.preview.latexMacros}
+                onChange={e => this.handleUIChange(e)}
+                spellCheck='false'
+                placeholder={
+                  '\\RR: \\mathbb{R}\n\\DeclareMathOperator{\\argmax}{arg\\,max}'
+                }
               />
             </div>
           </div>
