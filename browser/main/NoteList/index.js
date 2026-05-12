@@ -5,6 +5,7 @@ import CSSModules from 'browser/lib/CSSModules'
 import styles from './NoteList.styl'
 import moment from 'moment'
 import _ from 'lodash'
+import CodeMirror from 'codemirror'
 import ee from 'browser/main/lib/eventEmitter'
 import dataApi from 'browser/main/lib/dataApi'
 import attachmentManagement from 'browser/main/lib/dataApi/attachmentManagement'
@@ -13,7 +14,6 @@ import NoteItem from 'browser/components/NoteItem'
 import NoteItemSimple from 'browser/components/NoteItemSimple'
 import searchFromNotes from 'browser/lib/search'
 import fs from 'fs'
-import path from 'path'
 import { push, replace } from 'connected-react-router'
 import copy from 'copy-to-clipboard'
 import AwsMobileAnalyticsConfig from 'browser/main/lib/AwsMobileAnalyticsConfig'
@@ -21,6 +21,7 @@ import Markdown from '../../lib/markdown'
 import i18n from 'browser/lib/i18n'
 import { confirmDeleteNote } from 'browser/lib/confirmDeleteNote'
 import context from 'browser/lib/context'
+import { createImportedFileNote } from 'browser/lib/importedFileNote'
 import filenamify from 'filenamify'
 import queryString from 'query-string'
 
@@ -1061,7 +1062,10 @@ class NoteList extends React.Component {
 
   importFromFile() {
     const options = {
-      filters: [{ name: 'Documents', extensions: ['md', 'txt'] }],
+      filters: [
+        { name: 'Documents', extensions: ['md', 'txt'] },
+        { name: 'All Files', extensions: ['*'] }
+      ],
       properties: ['openFile', 'multiSelections']
     }
 
@@ -1084,6 +1088,19 @@ class NoteList extends React.Component {
     const { dispatch, location } = this.props
     const { storage, folder } = this.resolveTargetFolder()
 
+    const addImportedNote = note => {
+      dispatch({
+        type: 'UPDATE_NOTE',
+        note: note
+      })
+      dispatch(
+        push({
+          pathname: location.pathname,
+          search: queryString.stringify({ key: getNoteKey(note) })
+        })
+      )
+    }
+
     if (filepaths === undefined) return
     filepaths.forEach(filepath => {
       fs.readFile(filepath, (err, data) => {
@@ -1093,15 +1110,22 @@ class NoteList extends React.Component {
           if (err) throw Error('File stat reading error: ', err)
 
           const content = data.toString()
-          const newNote = {
-            content: content,
-            folder: folder.key,
-            title: path.basename(filepath, path.extname(filepath)),
-            type: 'MARKDOWN_NOTE',
-            createdAt: birthtime,
-            updatedAt: mtime
-          }
+          const newNote = createImportedFileNote(
+            filepath,
+            content,
+            {
+              folder: folder.key,
+              createdAt: birthtime,
+              updatedAt: mtime
+            },
+            CodeMirror.modeInfo
+          )
           dataApi.createNote(storage.key, newNote).then(note => {
+            if (note.type === 'SNIPPET_NOTE') {
+              addImportedNote(note)
+              return
+            }
+
             attachmentManagement
               .importAttachments(note.content, filepath, storage.key, note.key)
               .then(newcontent => {
@@ -1109,16 +1133,7 @@ class NoteList extends React.Component {
 
                 dataApi.updateNote(storage.key, note.key, note)
 
-                dispatch({
-                  type: 'UPDATE_NOTE',
-                  note: note
-                })
-                dispatch(
-                  push({
-                    pathname: location.pathname,
-                    search: queryString.stringify({ key: getNoteKey(note) })
-                  })
-                )
+                addImportedNote(note)
               })
           })
         })
