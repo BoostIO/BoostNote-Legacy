@@ -9,6 +9,7 @@ import ee from 'browser/main/lib/eventEmitter'
 import dataApi from 'browser/main/lib/dataApi'
 import attachmentManagement from 'browser/main/lib/dataApi/attachmentManagement'
 import ConfigManager from 'browser/main/lib/ConfigManager'
+import MultipleSelectionPanel from './MultipleSelectionPanel'
 import NoteItem from 'browser/components/NoteItem'
 import NoteItemSimple from 'browser/components/NoteItemSimple'
 import searchFromNotes from 'browser/lib/search'
@@ -95,6 +96,10 @@ class NoteList extends React.Component {
     this.deleteNote = this.deleteNote.bind(this)
     this.focusNote = this.focusNote.bind(this)
     this.pinToTop = this.pinToTop.bind(this)
+    this.pinSelectedNotes = this.pinSelectedNotes.bind(this)
+    this.unpinSelectedNotes = this.unpinSelectedNotes.bind(this)
+    this.starSelectedNotes = this.starSelectedNotes.bind(this)
+    this.unstarSelectedNotes = this.unstarSelectedNotes.bind(this)
     this.getNoteStorage = this.getNoteStorage.bind(this)
     this.getNoteFolder = this.getNoteFolder.bind(this)
     this.getViewType = this.getViewType.bind(this)
@@ -115,6 +120,7 @@ class NoteList extends React.Component {
 
   componentDidMount() {
     this.refreshTimer = setInterval(() => this.forceUpdate(), 60 * 1000)
+    ee.emit('list:selection-change', this.state.selectedNoteKeys)
     ee.on('list:next', this.selectNextNoteHandler)
     ee.on('list:prior', this.selectPriorNoteHandler)
     ee.on('list:clone', this.cloneNote)
@@ -137,6 +143,7 @@ class NoteList extends React.Component {
 
   componentWillUnmount() {
     clearInterval(this.refreshTimer)
+    ee.emit('list:selection-change', [])
 
     ee.off('list:next', this.selectNextNoteHandler)
     ee.off('list:prior', this.selectPriorNoteHandler)
@@ -150,6 +157,7 @@ class NoteList extends React.Component {
   componentDidUpdate(prevProps) {
     const { dispatch, location } = this.props
     const { selectedNoteKeys } = this.state
+    ee.emit('list:selection-change', selectedNoteKeys)
     const visibleNoteKeys = this.notes && this.notes.map(note => note.key)
     const note = this.notes && this.notes[0]
     const key = location.search && queryString.parse(location.search).key
@@ -820,6 +828,36 @@ class NoteList extends React.Component {
     })
   }
 
+  pinSelectedNotes() {
+    this.updateSelectedNotes(note => {
+      note.isPinned = true
+      return note
+    }, false)
+  }
+
+  unpinSelectedNotes() {
+    this.updateSelectedNotes(note => {
+      note.isPinned = false
+      return note
+    }, false)
+  }
+
+  starSelectedNotes() {
+    this.updateSelectedNotes(note => {
+      note.isStarred = true
+      return note
+    }, false)
+  }
+
+  unstarSelectedNotes() {
+    const cleanSelection =
+      this.props.location.pathname.match(/\/starred/) != null
+    this.updateSelectedNotes(note => {
+      note.isStarred = false
+      return note
+    }, cleanSelection)
+  }
+
   restoreNote() {
     this.updateSelectedNotes(note => {
       note.isTrashed = false
@@ -1245,6 +1283,8 @@ class NoteList extends React.Component {
     })
 
     const viewType = this.getViewType()
+    const selectedNotes = findNotesByKeys(notes, selectedNoteKeys)
+    const isTrashedView = location.pathname.match(/\/trashed/) != null
 
     const autoSelectFirst =
       notes.length === 1 ||
@@ -1391,6 +1431,16 @@ class NoteList extends React.Component {
         >
           {noteList}
         </div>
+        <MultipleSelectionPanel
+          selectedNotes={selectedNotes}
+          isTrashedView={isTrashedView}
+          onDelete={this.deleteNote}
+          onPin={this.pinSelectedNotes}
+          onRestore={this.restoreNote}
+          onStar={this.starSelectedNotes}
+          onUnpin={this.unpinSelectedNotes}
+          onUnstar={this.unstarSelectedNotes}
+        />
       </div>
     )
   }

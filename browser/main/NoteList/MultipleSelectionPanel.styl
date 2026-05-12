@@ -1,0 +1,100 @@
+.panel
+  position absolute
+  z-index 10
+  top 50%
+  left calc(100% + 28px)
+  transform translateY(-50%)
+  width 360px
+  max-width calc(100vw - 480px)
+  color $ui-text-color
+  background-color $ui-noteList-backgroundColor
+  border 1px solid $ui-borderColor
+  box-shadow 0 8px 28px rgba(0, 0, 0, 0.18)
+  padding 20px
+
+.summary
+  margin-bottom 16px
+
+.count
+  font-size 18px
+  font-weight 600
+  line-height 24px
+
+.subtitle
+  color $ui-inactive-text-color
+  font-size 12px
+  line-height 18px
+  margin-top 4px
+
+.note-list
+  list-style none
+  margin 0 0 18px
+  padding 0
+  border-top 1px solid $ui-borderColor
+  border-bottom 1px solid $ui-borderColor
+
+.note-title
+  overflow hidden
+  text-overflow ellipsis
+  white-space nowrap
+  font-size 13px
+  line-height 32px
+  border-bottom 1px solid alpha($ui-borderColor, 40%)
+  &:last-child
+    border-bottom none
+
+.actions
+  display grid
+  grid-template-columns repeat(2, minmax(0, 1fr))
+  gap 8px
+
+.action-button
+  display flex
+  align-items center
+  justify-content center
+  gap 6px
+  min-width 0
+  height 34px
+  color $ui-text-color
+  background-color transparent
+  border 1px solid $ui-borderColor
+  cursor pointer
+  font-size 12px
+  &:hover
+    background-color alpha($ui-inactive-text-color, 10%)
+
+.action-button--danger
+  @extend .action-button
+  grid-column 1 / -1
+  color $danger-color
+
+apply-theme(theme)
+  body[data-theme={theme}]
+    .panel
+      color get-theme-var(theme, 'text-color')
+      background-color get-theme-var(theme, 'noteList-backgroundColor')
+      border-color get-theme-var(theme, 'borderColor')
+
+    .subtitle
+      color get-theme-var(theme, 'inactive-text-color')
+
+    .note-list
+      border-color get-theme-var(theme, 'borderColor')
+
+    .note-title
+      border-color get-theme-var(theme, 'borderColor')
+
+    .action-button
+      color get-theme-var(theme, 'text-color')
+      border-color get-theme-var(theme, 'borderColor')
+      &:hover
+        background-color alpha($ui-inactive-text-color, 10%)
+
+    .action-button--danger
+      color $danger-color
+
+for theme in 'white' 'dark' 'solarized-dark' 'dracula'
+  apply-theme(theme)
+
+for theme in $themes
+  apply-theme(theme)

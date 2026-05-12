@@ -1,0 +1,158 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`MultipleSelectionPanel renders restore actions in the trash view 1`] = `
+<div
+  styleName="panel"
+>
+  <div
+    styleName="summary"
+  >
+    <div
+      styleName="count"
+    >
+      3 notes selected
+    </div>
+    <div
+      styleName="subtitle"
+    >
+      Choose an action to apply to every selected note.
+    </div>
+  </div>
+  <ul
+    styleName="note-list"
+  >
+    <li
+      styleName="note-title"
+      title="First note"
+    >
+      First note
+    </li>
+    <li
+      styleName="note-title"
+      title="Second note"
+    >
+      Second note
+    </li>
+    <li
+      styleName="note-title"
+      title="Third note"
+    >
+      Third note
+    </li>
+  </ul>
+  <div
+    styleName="actions"
+  >
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button"
+    >
+      <i
+        className="fa fa-undo"
+      />
+      Restore
+    </button>
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button--danger"
+    >
+      <i
+        className="fa fa-trash"
+      />
+      Delete forever
+    </button>
+  </div>
+</div>
+`;
+
+exports[`MultipleSelectionPanel renders selected note actions 1`] = `
+<div
+  styleName="panel"
+>
+  <div
+    styleName="summary"
+  >
+    <div
+      styleName="count"
+    >
+      3 notes selected
+    </div>
+    <div
+      styleName="subtitle"
+    >
+      Choose an action to apply to every selected note.
+    </div>
+  </div>
+  <ul
+    styleName="note-list"
+  >
+    <li
+      styleName="note-title"
+      title="First note"
+    >
+      First note
+    </li>
+    <li
+      styleName="note-title"
+      title="Second note"
+    >
+      Second note
+    </li>
+    <li
+      styleName="note-title"
+      title="Third note"
+    >
+      Third note
+    </li>
+  </ul>
+  <div
+    styleName="actions"
+  >
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button"
+    >
+      <i
+        className="fa fa-star"
+      />
+      Star
+    </button>
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button"
+    >
+      <i
+        className="fa fa-star-o"
+      />
+      Unstar
+    </button>
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button"
+    >
+      <i
+        className="fa fa-thumb-tack"
+      />
+      Pin
+    </button>
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button"
+    >
+      <i
+        className="fa fa-minus-circle"
+      />
+      Unpin
+    </button>
+    <button
+      onClick={[MockFunction]}
+      styleName="action-button--danger"
+    >
+      <i
+        className="fa fa-trash"
+      />
+      Move to Trash
+    </button>
+  </div>
+</div>
+`;

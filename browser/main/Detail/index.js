@@ -18,22 +18,42 @@ class Detail extends React.Component {
   constructor(props) {
     super(props)
 
+    this.state = {
+      selectedNoteCount: 0
+    }
+
     this.focusHandler = () => {
       this.refs.root != null && this.refs.root.focus()
     }
     this.deleteHandler = () => {
-      this.refs.root != null && this.refs.root.handleTrashButtonClick()
+      if (
+        this.refs.root != null &&
+        _.isFunction(this.refs.root.handleTrashButtonClick)
+      ) {
+        this.refs.root.handleTrashButtonClick()
+      }
+    }
+    this.selectionChangeHandler = selectedNoteKeys => {
+      const selectedNoteCount = Array.isArray(selectedNoteKeys)
+        ? selectedNoteKeys.length
+        : 0
+
+      if (this.state.selectedNoteCount !== selectedNoteCount) {
+        this.setState({ selectedNoteCount })
+      }
     }
   }
 
   componentDidMount() {
     ee.on('detail:focus', this.focusHandler)
     ee.on('detail:delete', this.deleteHandler)
+    ee.on('list:selection-change', this.selectionChangeHandler)
   }
 
   componentWillUnmount() {
     ee.off('detail:focus', this.focusHandler)
     ee.off('detail:delete', this.deleteHandler)
+    ee.off('list:selection-change', this.selectionChangeHandler)
   }
 
   render() {
@@ -92,6 +112,16 @@ class Detail extends React.Component {
               {i18n.__('to create a new note')}
             </div>
           </div>
+          <StatusBar
+            {..._.pick(this.props, ['config', 'location', 'dispatch'])}
+          />
+        </div>
+      )
+    }
+
+    if (this.state.selectedNoteCount > 1) {
+      return (
+        <div styleName='root' style={this.props.style} tabIndex='0'>
           <StatusBar
             {..._.pick(this.props, ['config', 'location', 'dispatch'])}
           />
