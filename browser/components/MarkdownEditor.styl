@@ -16,7 +16,7 @@
 .preview
   display block
   absolute top bottom left right
-  background-color white
+  background-color $ui-noteDetail-backgroundColor
   height 100%
   width 100%
 
@@ -24,3 +24,23 @@
   @extend .preview
   @extend .hide
 
+body[data-theme="white"]
+  .preview
+    background-color $ui-white-noteDetail-backgroundColor
+
+body[data-theme="dark"]
+  .preview
+    background-color $ui-dark-noteDetail-backgroundColor
+
+body[data-theme="solarized-dark"]
+  .preview
+    background-color $ui-solarized-dark-noteDetail-backgroundColor
+
+body[data-theme="dracula"]
+  .preview
+    background-color $ui-dracula-noteDetail-backgroundColor
+
+for theme in $themes
+  body[data-theme={theme}]
+    .preview
+      background-color get-theme-var(theme, 'noteDetail-backgroundColor')
