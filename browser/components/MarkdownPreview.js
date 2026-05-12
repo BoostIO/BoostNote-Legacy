@@ -39,6 +39,7 @@ import { push } from 'connected-react-router'
 import ConfigManager from '../main/lib/ConfigManager'
 import uiThemes from 'browser/lib/ui-themes'
 import { buildMarkdownPreviewContextMenu } from 'browser/lib/contextMenuBuilder'
+import isPreviewToggleTarget from 'browser/lib/previewClickTarget'
 
 const dialog = remote.dialog
 
@@ -169,7 +170,12 @@ class MarkdownPreview extends React.Component {
       }
     }
 
-    if (this.props.onMouseDown != null && targetTag === 'BODY')
+    const shouldHandlePreviewMouseDown =
+      targetTag === 'BODY' ||
+      (config.editor.switchPreview === 'BLUR' &&
+        isPreviewToggleTarget(clickElement, lineNumber))
+
+    if (this.props.onMouseDown != null && shouldHandlePreviewMouseDown)
       this.props.onMouseDown(e)
   }
 
@@ -905,9 +911,4 @@ MarkdownPreview.propTypes = {
   breaks: PropTypes.bool
 }
 
-export default connect(
-  null,
-  null,
-  null,
-  { forwardRef: true }
-)(MarkdownPreview)
+export default connect(null, null, null, { forwardRef: true })(MarkdownPreview)
