@@ -15,6 +15,7 @@ import eventEmitter from 'browser/main/lib/eventEmitter'
 import config from 'browser/main/lib/ConfigManager'
 import htmlTextHelper from 'browser/lib/htmlTextHelper'
 import convertModeName from 'browser/lib/convertModeName'
+import { shouldCollapseCodeBlock } from 'browser/lib/codeBlockCollapse'
 import copy from 'copy-to-clipboard'
 import mdurl from 'mdurl'
 import exportNote from 'browser/main/lib/dataApi/exportNote'
@@ -428,6 +429,38 @@ class MarkdownPreview extends React.Component {
     )
   }
 
+  addCodeBlockCollapseControl(codeBlock, content) {
+    const filename = codeBlock.querySelector('span.filename')
+    if (filename == null) return
+
+    const button = codeBlock.ownerDocument.createElement('button')
+    button.type = 'button'
+    button.className = 'codeCollapseButton'
+
+    const applyCollapsedState = collapsed => {
+      if (collapsed) {
+        codeBlock.classList.add('codeCollapsed')
+        button.textContent = '+'
+        button.title = i18n.__('Expand code block')
+        button.setAttribute('aria-expanded', 'false')
+      } else {
+        codeBlock.classList.remove('codeCollapsed')
+        button.textContent = '-'
+        button.title = i18n.__('Collapse code block')
+        button.setAttribute('aria-expanded', 'true')
+      }
+    }
+
+    button.onclick = e => {
+      e.preventDefault()
+      e.stopPropagation()
+      applyCollapsedState(!codeBlock.classList.contains('codeCollapsed'))
+    }
+
+    filename.insertBefore(button, filename.firstChild)
+    applyCollapsedState(shouldCollapseCodeBlock(content))
+  }
+
   rewriteIframe() {
     _.forEach(
       this.refs.root.contentWindow.document.querySelectorAll(
@@ -519,6 +552,7 @@ class MarkdownPreview extends React.Component {
           CodeMirror.runMode(content, syntax.mime, el, {
             tabSize: indentSize
           })
+          this.addCodeBlockCollapseControl(el.parentNode, content)
         })
       }
     )
@@ -905,9 +939,4 @@ MarkdownPreview.propTypes = {
   breaks: PropTypes.bool
 }
 
-export default connect(
-  null,
-  null,
-  null,
-  { forwardRef: true }
-)(MarkdownPreview)
+export default connect(null, null, null, { forwardRef: true })(MarkdownPreview)
