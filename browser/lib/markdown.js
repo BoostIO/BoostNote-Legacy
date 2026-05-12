@@ -10,6 +10,210 @@ import ConfigManager from 'browser/main/lib/ConfigManager'
 import katex from 'katex'
 import { escapeHtmlCharacters, lastFindInArray } from './utils'
 
+function skipWhitespace(str, index) {
+  while (index < str.length && /\s/.test(str[index])) {
+    index++
+  }
+  return index
+}
+
+function readBalancedGroup(str, index, open = '{', close = '}') {
+  index = skipWhitespace(str, index)
+  if (str[index] !== open) {
+    return null
+  }
+
+  let depth = 0
+  for (let i = index; i < str.length; i++) {
+    if (str[i] === '\\') {
+      i++
+      continue
+    }
+
+    if (str[i] === open) {
+      depth++
+    } else if (str[i] === close) {
+      depth--
+      if (depth === 0) {
+        return {
+          value: str.slice(index + 1, i),
+          end: i + 1
+        }
+      }
+    }
+  }
+
+  return null
+}
+
+function readMacroName(str, index) {
+  index = skipWhitespace(str, index)
+  if (str[index] === '{') {
+    const group = readBalancedGroup(str, index)
+    if (group == null) {
+      return null
+    }
+    return {
+      value: group.value.trim(),
+      end: group.end
+    }
+  }
+
+  if (str[index] !== '\\') {
+    return null
+  }
+
+  let end = index + 1
+  if (/[a-zA-Z]/.test(str[end])) {
+    while (end < str.length && /[a-zA-Z]/.test(str[end])) {
+      end++
+    }
+  } else {
+    end++
+  }
+
+  return {
+    value: str.slice(index, end),
+    end
+  }
+}
+
+function readOptionalArgument(str, index) {
+  index = skipWhitespace(str, index)
+  if (str[index] !== '[') {
+    return null
+  }
+  return readBalancedGroup(str, index, '[', ']')
+}
+
+function parseLatexMacroDefinition(line) {
+  const value = line.trim()
+  if (!value || value[0] === '%') {
+    return null
+  }
+
+  const operatorMatch = value.match(/^\\[Dd]eclare[Mm]ath[Oo]perator\*?/)
+  if (operatorMatch != null) {
+    let index = operatorMatch[0].length
+    const name = readMacroName(value, index)
+    if (name == null) {
+      return null
+    }
+    index = name.end
+    const body = readBalancedGroup(value, index)
+    if (body == null) {
+      return null
+    }
+
+    return {
+      name: name.value,
+      body: `${
+        operatorMatch[0].endsWith('*') ? '\\operatorname*' : '\\operatorname'
+      }{${body.value}}`
+    }
+  }
+
+  const newCommandMatch = value.match(/^\\(?:re)?newcommand\*?/)
+  if (newCommandMatch != null) {
+    let index = newCommandMatch[0].length
+    const name = readMacroName(value, index)
+    if (name == null) {
+      return null
+    }
+    index = name.end
+
+    let optionalArgument = readOptionalArgument(value, index)
+    if (optionalArgument != null) {
+      index = optionalArgument.end
+      optionalArgument = readOptionalArgument(value, index)
+      if (optionalArgument != null) {
+        index = optionalArgument.end
+      }
+    }
+
+    const body = readBalancedGroup(value, index)
+    if (body == null) {
+      return null
+    }
+
+    return {
+      name: name.value,
+      body: body.value
+    }
+  }
+
+  const defMatch = value.match(/^\\g?def/)
+  if (defMatch != null) {
+    let index = defMatch[0].length
+    const name = readMacroName(value, index)
+    if (name == null) {
+      return null
+    }
+    index = name.end
+
+    const bodyStart = value.indexOf('{', index)
+    if (bodyStart === -1) {
+      return null
+    }
+
+    const body = readBalancedGroup(value, bodyStart)
+    if (body == null) {
+      return null
+    }
+
+    return {
+      name: name.value,
+      body: body.value
+    }
+  }
+
+  const colonIndex = value.indexOf(':')
+  if (colonIndex > 0) {
+    const name = value.slice(0, colonIndex).trim()
+    const body = value.slice(colonIndex + 1).trim()
+    if (name[0] === '\\' && body) {
+      return { name, body }
+    }
+  }
+
+  return null
+}
+
+export function parseKatexMacros(customMacros) {
+  if (!_.isString(customMacros)) {
+    return {}
+  }
+
+  const value = customMacros.trim()
+  if (!value) {
+    return {}
+  }
+
+  if (value[0] === '{') {
+    try {
+      const parsed = JSON.parse(value)
+      if (_.isPlainObject(parsed)) {
+        return Object.keys(parsed).reduce((macros, key) => {
+          if (_.isString(parsed[key])) {
+            macros[key] = parsed[key]
+          }
+          return macros
+        }, {})
+      }
+    } catch (err) {
+      return {}
+    }
+  }
+
+  return value.split(/\r?\n/).reduce((macros, line) => {
+    const macro = parseLatexMacroDefinition(line)
+    if (macro != null) {
+      macros[macro.name] = macro.body
+    }
+    return macros
+  }, {})
+}
+
 function createGutter(str, firstLineNumber) {
   if (Number.isNaN(firstLineNumber)) firstLineNumber = 1
   const lastLineNumber = (str.match(/\n/g) || []).length + firstLineNumber - 1
@@ -36,6 +240,12 @@ class Markdown {
     }
 
     const updatedOptions = Object.assign(defaultOptions, options)
+    const katexMacros = parseKatexMacros(
+      updatedOptions.latexMacros || config.preview.latexMacros
+    )
+    const katexOptions = {
+      macros: katexMacros
+    }
     this.md = markdownit(updatedOptions)
     this.md.linkify.set({ fuzzyLink: false })
 
@@ -204,7 +414,7 @@ class Markdown {
       inlineRenderer: function(str) {
         let output = ''
         try {
-          output = katex.renderToString(str.trim())
+          output = katex.renderToString(str.trim(), katexOptions)
         } catch (err) {
           output = `<span class="katex-error">${err.message}</span>`
         }
@@ -213,7 +423,10 @@ class Markdown {
       blockRenderer: function(str) {
         let output = ''
         try {
-          output = katex.renderToString(str.trim(), { displayMode: true })
+          output = katex.renderToString(
+            str.trim(),
+            Object.assign({}, katexOptions, { displayMode: true })
+          )
         } catch (err) {
           output = `<div class="katex-error">${err.message}</div>`
         }
@@ -283,9 +496,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
             <span class="filename">${token.fileName}</span>
-            <div class="flowchart" data-height="${token.parameters.height}">${
-            token.content
-          }</div>
+            <div class="flowchart" data-height="${token.parameters.height}">${token.content}</div>
           </pre>`
         },
         gallery: token => {
@@ -304,9 +515,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
               <span class="filename">${token.fileName}</span>
-              <div class="gallery" data-autoplay="${
-                token.parameters.autoplay
-              }" data-height="${token.parameters.height}">${content}</div>
+              <div class="gallery" data-autoplay="${token.parameters.autoplay}" data-height="${token.parameters.height}">${content}</div>
             </pre>`
         },
         mermaid: token => {
@@ -314,9 +523,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
             <span class="filename">${token.fileName}</span>
-            <div class="mermaid" data-height="${token.parameters.height}">${
-            token.content
-          }</div>
+            <div class="mermaid" data-height="${token.parameters.height}">${token.content}</div>
           </pre>`
         },
         sequence: token => {
@@ -324,9 +531,7 @@ class Markdown {
 
           return `<pre class="fence" data-line="${token.map[0]}">
             <span class="filename">${token.fileName}</span>
-            <div class="sequence" data-height="${token.parameters.height}">${
-            token.content
-          }</div>
+            <div class="sequence" data-height="${token.parameters.height}">${token.content}</div>
           </pre>`
         }
       },

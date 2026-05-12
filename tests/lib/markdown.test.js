@@ -34,6 +34,30 @@ test('Markdown.render() should renders KaTeX correctly', () => {
   expect(rendered).toMatchSnapshot()
 })
 
+test('Markdown.render() should render configured KaTeX macros', () => {
+  const markdown = new Markdown({
+    latexMacros: [
+      String.raw`\RR: \mathbb{R}`,
+      String.raw`\newcommand{\vect}[1]{\boldsymbol{#1}}`,
+      String.raw`\DeclareMathOperator{\argmax}{arg\,max}`
+    ].join('\n')
+  })
+  const rendered = markdown.render(String.raw`$\RR + \vect{x} + \argmax$`)
+
+  expect(rendered).toContain('mathvariant="double-struck"')
+  expect(rendered).toContain('boldsymbol')
+  expect(rendered).toContain('arg')
+  expect(rendered).not.toContain('katex-error')
+})
+
+test('Markdown.render() should share KaTeX gdef macros across expressions', () => {
+  const markdown = new Markdown()
+  const rendered = markdown.render(String.raw`$\gdef\RR{\mathbb{R}}$ $\RR$`)
+
+  expect(rendered).toContain('mathvariant="double-struck"')
+  expect(rendered).not.toContain('katex-error')
+})
+
 test('Markdown.render() should renders checkboxes', () => {
   const rendered = md.render(markdownFixtures.checkboxes)
   expect(rendered).toMatchSnapshot()
