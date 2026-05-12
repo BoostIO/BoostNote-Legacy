@@ -39,6 +39,7 @@ import { push } from 'connected-react-router'
 import ConfigManager from '../main/lib/ConfigManager'
 import uiThemes from 'browser/lib/ui-themes'
 import { buildMarkdownPreviewContextMenu } from 'browser/lib/contextMenuBuilder'
+import setupPreviewHeaderFolding from 'browser/lib/previewHeaderFolding'
 
 const dialog = remote.dialog
 
@@ -484,6 +485,8 @@ class MarkdownPreview extends React.Component {
       }
     )
 
+    setupPreviewHeaderFolding(this.refs.root.contentWindow.document)
+
     codeBlockTheme = consts.THEMES.find(theme => theme.name === codeBlockTheme)
 
     const codeBlockThemeClassName = codeBlockTheme
@@ -905,9 +908,4 @@ MarkdownPreview.propTypes = {
   breaks: PropTypes.bool
 }
 
-export default connect(
-  null,
-  null,
-  null,
-  { forwardRef: true }
-)(MarkdownPreview)
+export default connect(null, null, null, { forwardRef: true })(MarkdownPreview)
