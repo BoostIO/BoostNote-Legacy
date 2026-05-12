@@ -39,10 +39,15 @@ class UiTab extends React.Component {
       this.customMarkdownLintConfigCM.getCodeMirror(),
       'javascript'
     )
+    CodeMirror.autoLoadMode(
+      this.initializationScriptCM.getCodeMirror(),
+      'javascript'
+    )
     CodeMirror.autoLoadMode(this.prettierConfigCM.getCodeMirror(), 'javascript')
     // Set CM editor Sizes
     this.customCSSCM.getCodeMirror().setSize('400px', '400px')
     this.prettierConfigCM.getCodeMirror().setSize('400px', '400px')
+    this.initializationScriptCM.getCodeMirror().setSize('400px', '200px')
     this.customMarkdownLintConfigCM.getCodeMirror().setSize('400px', '200px')
 
     this.handleSettingDone = () => {
@@ -139,6 +144,9 @@ class UiTab extends React.Component {
           .getCodeMirror()
           .getValue(),
         dateFormatISO8601: this.refs.dateFormatISO8601.checked,
+        initializationScript: this.initializationScriptCM
+          .getCodeMirror()
+          .getValue(),
         prettierConfig: this.prettierConfigCM.getCodeMirror().getValue(),
         deleteUnusedAttachments: this.refs.deleteUnusedAttachments.checked,
         rtlEnabled: this.refs.rtlEnabled.checked
@@ -1052,6 +1060,28 @@ class UiTab extends React.Component {
                       'CodeMirror-foldgutter',
                       'CodeMirror-lint-markers'
                     ]
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div styleName='group-section'>
+            <div styleName='group-section-label'>
+              {i18n.__('Editor initialization script')}
+            </div>
+            <div styleName='group-section-control'>
+              <div style={{ fontFamily }}>
+                <ReactCodeMirror
+                  width='400px'
+                  height='200px'
+                  onChange={e => this.handleUIChange(e)}
+                  ref={e => (this.initializationScriptCM = e)}
+                  value={config.editor.initializationScript}
+                  options={{
+                    lineNumbers: true,
+                    mode: 'javascript',
+                    theme: codemirrorTheme
                   }}
                 />
               </div>

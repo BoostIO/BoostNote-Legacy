@@ -106,6 +106,7 @@ export const DEFAULT_CONFIG = {
     enableMarkdownLint: false,
     customMarkdownLintConfig: DEFAULT_MARKDOWN_LINT_CONFIG,
     dateFormatISO8601: false,
+    initializationScript: '',
     prettierConfig: `{
       "trailingComma": "es5",
       "tabWidth": 2,
