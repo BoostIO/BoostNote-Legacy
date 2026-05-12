@@ -12,6 +12,7 @@ import eventEmitter from 'browser/main/lib/eventEmitter'
 import iconv from 'iconv-lite'
 
 import { isMarkdownTitleURL } from 'browser/lib/utils'
+import { getAutoClosePairExitChar } from 'browser/lib/autoClosePairExit'
 import styles from '../components/CodeEditor.styl'
 const { ipcRenderer, remote, clipboard } = require('electron')
 import normalizeEditorFontFamily from 'browser/lib/normalizeEditorFontFamily'
@@ -192,6 +193,16 @@ export default class CodeEditor extends React.Component {
         const charBeforeCursor = line.substr(cursorPosition - 1, 1)
         if (cm.somethingSelected()) cm.indentSelection('add')
         else {
+          const exitChar = getAutoClosePairExitChar(
+            line,
+            cursorPosition,
+            self.props.matchingPairs
+          )
+          if (exitChar != null) {
+            cm.setCursor(cursor.line, cursor.ch + exitChar.length)
+            return
+          }
+
           const tabs = cm.getOption('indentWithTabs')
           if (line.trimLeft().match(/^(-|\*|\+) (\[( |x)] )?$/)) {
             cm.execCommand('goLineStart')
