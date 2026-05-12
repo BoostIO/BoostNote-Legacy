@@ -12,6 +12,7 @@ import eventEmitter from 'browser/main/lib/eventEmitter'
 import iconv from 'iconv-lite'
 
 import { isMarkdownTitleURL } from 'browser/lib/utils'
+import { runEditorInitializationScript } from 'browser/lib/editorInitializationScript'
 import styles from '../components/CodeEditor.styl'
 const { ipcRenderer, remote, clipboard } = require('electron')
 import normalizeEditorFontFamily from 'browser/lib/normalizeEditorFontFamily'
@@ -394,6 +395,7 @@ export default class CodeEditor extends React.Component {
     CodeMirror.Vim.defineEx('wq', 'wq', this.quitEditor)
     CodeMirror.Vim.defineEx('qw', 'qw', this.quitEditor)
     CodeMirror.Vim.map('ZZ', ':q', 'normal')
+    this.runInitializationScript()
 
     this.textEditorInterface = new TextEditorInterface(this.editor)
     this.tableEditor = new TableEditor(this.textEditorInterface)
@@ -716,6 +718,10 @@ export default class CodeEditor extends React.Component {
       }
     }
 
+    if (prevProps.initializationScript !== this.props.initializationScript) {
+      this.runInitializationScript()
+    }
+
     if (this.state.clientWidth !== this.refs.root.clientWidth) {
       this.setState({
         clientWidth: this.refs.root.clientWidth
@@ -964,6 +970,13 @@ export default class CodeEditor extends React.Component {
   }
 
   moveCursorTo(row, col) {}
+
+  runInitializationScript() {
+    return runEditorInitializationScript(this.props.initializationScript, {
+      CodeMirror,
+      editor: this.editor
+    })
+  }
 
   scrollToLine(event, num) {
     const cursor = {
@@ -1375,6 +1388,7 @@ CodeEditor.propTypes = {
   enableMarkdownLint: PropTypes.bool,
   customMarkdownLintConfig: PropTypes.string,
   deleteUnusedAttachments: PropTypes.bool,
+  initializationScript: PropTypes.string,
   RTL: PropTypes.bool
 }
 
@@ -1390,6 +1404,7 @@ CodeEditor.defaultProps = {
   spellCheck: false,
   enableMarkdownLint: DEFAULT_CONFIG.editor.enableMarkdownLint,
   customMarkdownLintConfig: DEFAULT_CONFIG.editor.customMarkdownLintConfig,
+  initializationScript: DEFAULT_CONFIG.editor.initializationScript,
   prettierConfig: DEFAULT_CONFIG.editor.prettierConfig,
   deleteUnusedAttachments: DEFAULT_CONFIG.editor.deleteUnusedAttachments,
   RTL: false
